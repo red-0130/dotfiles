@@ -109,7 +109,7 @@ fi
 prepend_path "$HOME/.local/bin"
 
 if has_cmd spf || has_cmd superfile; then
-    log_success "superfile installed successfully: $($(spf --version || superfile --version) 2>/dev/null | head -n 1 || echo 'spf in PATH')"
+    log_success "superfile installed successfully: $({ spf --version || superfile --version; } 2>/dev/null | head -n 1 || echo 'spf in PATH')"
 else
     log_error "superfile installation could not be verified."
     exit 1

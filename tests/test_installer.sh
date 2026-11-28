@@ -660,6 +660,54 @@ else
   pass "_wsctl_configure_provider preserves existing user.email"
 fi
 
+# 14. apps/superfile.sh post-install verification does not re-execute spf output
+echo "==> apps/superfile.sh"
+SPF_HOME="$TMP_ROOT/spf_home"
+SPF_MOCK="$TMP_ROOT/spf_mock"
+SPF_SRC="$TMP_ROOT/spf_src"
+SPF_TAR="$TMP_ROOT/spf_pkg.tar.gz"
+SPF_BAD_CALL="$TMP_ROOT/spf_bad_call"
+mkdir -p "$SPF_HOME/.local/bin" "$SPF_MOCK" "$SPF_SRC"
+
+cat >"$SPF_SRC/spf" <<'EOF'
+#!/usr/bin/env bash
+if [[ "${1:-}" != "--version" ]]; then
+  printf '%s\n' "$*" >"${SPF_BAD_CALL}"
+  exit 99
+fi
+echo "superfile version v9.9.9"
+EOF
+chmod +x "$SPF_SRC/spf"
+tar -czf "$SPF_TAR" -C "$SPF_SRC" spf
+
+cat >"$SPF_MOCK/sudo" <<'EOF'
+#!/usr/bin/env bash
+exit 0
+EOF
+chmod +x "$SPF_MOCK/sudo"
+
+cat >"$SPF_MOCK/curl" <<'EOF'
+#!/usr/bin/env bash
+out=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -o) out="$2"; shift 2 ;;
+    *) shift ;;
+  esac
+done
+if [[ -n "$out" ]]; then
+  cp "$SPF_TAR" "$out"
+else
+  echo '{"tag_name":"v9.9.9"}'
+fi
+EOF
+chmod +x "$SPF_MOCK/curl"
+
+spf_out="$(HOME="$SPF_HOME" PATH="$SPF_MOCK:/usr/bin:/bin" SPF_TAR="$SPF_TAR" SPF_BAD_CALL="$SPF_BAD_CALL" timeout 5 bash "$REPO_DIR/apps/superfile.sh" 2>&1)" && rc=0 || rc=$?
+assert_eq 0 "$rc" "apps/superfile.sh exits 0 after installation"
+assert_contains "$spf_out" "superfile installed successfully: superfile version v9.9.9" "apps/superfile.sh logs installed version"
+assert_eq 0 "$([[ -e "$SPF_BAD_CALL" ]] && echo 1 || echo 0)" "apps/superfile.sh does not launch spf/superfile TUI after install"
+
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"
 [[ "$FAILED" -eq 0 ]]
