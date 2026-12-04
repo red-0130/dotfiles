@@ -222,8 +222,22 @@ run_privileged ln -sf "$INSTALL_DIR/antigravity" /usr/local/bin/antigravity
 # ------------------------------------------------------------------------------
 # .desktop entry
 # ------------------------------------------------------------------------------
-ICON_PATH="$INSTALL_DIR/resources/app/icons/png/512x512.png"
-[[ -f "$ICON_PATH" ]] || ICON_PATH="antigravity"
+ICON_URL="https://cdn.jsdelivr.net/gh/selfhst/icons@main/png/google-antigravity.png"
+ICON_DEST="$HOME/.local/share/icons/antigravity.png"
+ensure_dir "$HOME/.local/share/icons"
+if download_file "${ICON_DEST}.tmp" "$ICON_URL"; then
+    mv "${ICON_DEST}.tmp" "$ICON_DEST"
+else
+    log_warn "Failed to download Antigravity icon; using fallback icon."
+fi
+
+if [[ -f "$ICON_DEST" ]]; then
+    ICON_PATH="$ICON_DEST"
+elif [[ -f "$INSTALL_DIR/resources/app/icons/png/512x512.png" ]]; then
+    ICON_PATH="$INSTALL_DIR/resources/app/icons/png/512x512.png"
+else
+    ICON_PATH="antigravity"
+fi
 
 ensure_dir "$HOME/.local/share/applications"
 cat > "$HOME/.local/share/applications/antigravity.desktop" <<DESKTOP
