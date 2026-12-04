@@ -708,6 +708,51 @@ assert_eq 0 "$rc" "apps/superfile.sh exits 0 after installation"
 assert_contains "$spf_out" "superfile installed successfully: superfile version v9.9.9" "apps/superfile.sh logs installed version"
 assert_eq 0 "$([[ -e "$SPF_BAD_CALL" ]] && echo 1 || echo 0)" "apps/superfile.sh does not launch spf/superfile TUI after install"
 
+# 15. apps/nvm.sh respects optional NVM_DIR override and falls back when unset
+echo "==> apps/nvm.sh NVM_DIR override"
+NVM_APP_HOME="$TMP_ROOT/nvm_app_home"
+NVM_CUSTOM="$TMP_ROOT/nvm_custom"
+NVM_MOCK="$TMP_ROOT/nvm_mock"
+mkdir -p "$NVM_APP_HOME" "$NVM_MOCK"
+
+cat >"$NVM_MOCK/curl" <<'EOF'
+#!/usr/bin/env bash
+out=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -o) out="$2"; shift 2 ;;
+    *) shift ;;
+  esac
+done
+if [[ -n "$out" ]]; then
+  cat >"$out" <<'INST'
+#!/usr/bin/env bash
+mkdir -p "$NVM_DIR"
+cat >"$NVM_DIR/nvm.sh" <<'NVMSH'
+nvm() {
+  if [[ "${1:-}" == "--version" ]]; then
+    echo "0.40.8"
+  fi
+}
+NVMSH
+INST
+else
+  echo '{"tag_name":"v0.40.8"}'
+fi
+EOF
+chmod +x "$NVM_MOCK/curl"
+
+nvm_out="$(HOME="$NVM_APP_HOME" XDG_CONFIG_HOME="" NVM_DIR="$NVM_CUSTOM" PATH="$NVM_MOCK:/usr/bin:/bin" timeout 5 bash "$REPO_DIR/apps/nvm.sh" 2>&1)" && rc=0 || rc=$?
+assert_eq 0 "$rc" "apps/nvm.sh exits 0 with custom NVM_DIR"
+assert_eq 1 "$([[ -s "$NVM_CUSTOM/nvm.sh" ]] && echo 1 || echo 0)" "apps/nvm.sh installs into custom NVM_DIR"
+assert_eq 0 "$([[ -e "$NVM_APP_HOME/.nvm/nvm.sh" ]] && echo 1 || echo 0)" "apps/nvm.sh does not touch ~/.nvm when NVM_DIR set"
+assert_contains "$nvm_out" "export NVM_DIR=\"$NVM_CUSTOM\"" "apps/nvm.sh reports custom NVM_DIR"
+
+nvm_default_out="$(env -u NVM_DIR -u XDG_CONFIG_HOME HOME="$NVM_APP_HOME" PATH="$NVM_MOCK:/usr/bin:/bin" timeout 5 bash "$REPO_DIR/apps/nvm.sh" 2>&1)" && rc=0 || rc=$?
+assert_eq 0 "$rc" "apps/nvm.sh exits 0 with unset NVM_DIR"
+assert_eq 1 "$([[ -s "$NVM_APP_HOME/.nvm/nvm.sh" ]] && echo 1 || echo 0)" "apps/nvm.sh falls back to ~/.nvm when NVM_DIR unset"
+assert_contains "$nvm_default_out" "export NVM_DIR=\"$NVM_APP_HOME/.nvm\"" "apps/nvm.sh reports default NVM_DIR"
+
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"
 [[ "$FAILED" -eq 0 ]]
