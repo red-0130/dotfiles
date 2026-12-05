@@ -76,3 +76,8 @@ if command -v coder &>/dev/null; then
   alias crm="coder delete"
   alias cmk="coder create"
 fi
+
+# devsy commands
+if command -v coder &>/dev/null; then
+  alias dev="devsy workspace"
+fi
