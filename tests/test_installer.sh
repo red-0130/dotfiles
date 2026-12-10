@@ -125,6 +125,7 @@ assert_eq 0 "$rc" "--all exits 0"
 assert_symlink "$ALL_HOME/.config/starship.toml" "--all links starship.toml"
 assert_symlink "$ALL_HOME/.config/ghostty" "--all links ghostty"
 assert_symlink "$ALL_HOME/.config/mpv" "--all links mpv"
+assert_symlink "$ALL_HOME/.var/app/io.mpv.Mpv/config/mpv" "--all links flatpak mpv"
 assert_symlink "$ALL_HOME/.config/ssh/config" "--all links ~/.config/ssh/config"
 if [[ -f "$ALL_HOME/.ssh/config" ]]; then
   pass "--all creates ~/.ssh/config"
