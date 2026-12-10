@@ -10,7 +10,11 @@ return {
       ---@module 'mason.settings'
       ---@type MasonSettings
       ---@diagnostic disable-next-line: missing-fields
-      opts = {},
+      opts = {
+        ensure_installed = {
+          "tree-sitter-cli",
+        },
+      },
     },
     -- Maps LSP server names between nvim-lspconfig and Mason package names.
     "mason-org/mason-lspconfig.nvim",
